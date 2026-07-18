@@ -1,0 +1,103 @@
+import enum
+
+from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy.orm import relationship
+
+from app.database import Base
+
+
+class UserRole(str, enum.Enum):
+    staff = "staff"
+    admin = "admin"
+
+
+class OrderStatus(str, enum.Enum):
+    pending = "pending"
+    in_kitchen = "in_kitchen"
+    completed = "completed"
+    paid = "paid"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    username = Column(String, unique=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    role = Column(Enum(UserRole), nullable=False, default=UserRole.staff)
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+
+    menu_items = relationship("MenuItem", back_populates="category")
+
+
+class MenuItem(Base):
+    __tablename__ = "menu_items"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    price = Column(Numeric(10, 2), nullable=False)
+    category_id = Column(Integer, ForeignKey("categories.id"))
+    is_available = Column(Boolean, default=True)
+
+    category = relationship("Category", back_populates="menu_items")
+
+
+class Table(Base):
+    __tablename__ = "tables"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)  # e.g. "桌 3" or "外帶"
+    is_takeout = Column(Boolean, default=False)
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True)
+    table_id = Column(Integer, ForeignKey("tables.id"))
+    status = Column(Enum(OrderStatus), nullable=False, default=OrderStatus.pending)
+    created_by_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    table = relationship("Table")
+    created_by = relationship("User")
+    items = relationship("OrderItem", back_populates="order")
+    payment = relationship("Payment", back_populates="order", uselist=False)
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False)
+    menu_item_id = Column(Integer, ForeignKey("menu_items.id"), nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    unit_price = Column(Numeric(10, 2), nullable=False)
+    note = Column(String, nullable=True)
+
+    order = relationship("Order", back_populates="items")
+    menu_item = relationship("MenuItem")
+
+
+class PaymentMethod(str, enum.Enum):
+    cash = "cash"
+    card = "card"
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), unique=True, nullable=False)
+    amount = Column(Numeric(10, 2), nullable=False)
+    method = Column(Enum(PaymentMethod), nullable=False)
+    paid_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    order = relationship("Order", back_populates="payment")
