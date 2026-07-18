@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}銷售報表{% endblock %}
+{% block heading %}銷售報表{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="row report-controls">
+    <div class="chip-select" id="range-select"></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-label">營業額</span>
+      <strong class="stat-value" id="stat-revenue">$0</strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">訂單數</span>
+      <strong class="stat-value" id="stat-orders">0</strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">客單價</span>
+      <strong class="stat-value" id="stat-average">$0</strong>
+    </div>
+  </div>
+  <p class="muted-text" id="range-label"></p>
+</section>
+
+<section class="panel">
+  <h2>營業額趨勢</h2>
+  <div id="chart" class="chart"></div>
+  <p id="chart-empty" class="empty" hidden>這段期間還沒有結帳紀錄。</p>
+</section>
+
+<section class="panel">
+  <h2>付款方式</h2>
+  <ul class="confirm-list" id="method-list"></ul>
+  <p id="method-empty" class="empty" hidden>沒有資料。</p>
+</section>
+
+<section class="panel">
+  <h2>熱銷品項</h2>
+  <ul class="confirm-list" id="top-list"></ul>
+  <p id="top-empty" class="empty" hidden>沒有資料。</p>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/reports.js') }}"></script>
+{% endblock %}

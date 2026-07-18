@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}結帳{% endblock %}
+{% block heading %}結帳{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h2>待結帳訂單</h2>
+  <div id="pending-list" class="checkout-list"></div>
+  <p id="pending-empty" class="empty" hidden>目前沒有待結帳的訂單。</p>
+</section>
+
+<section class="panel" id="detail-panel" hidden>
+  <h2>訂單明細</h2>
+  <div class="checkout-head">
+    <span class="order-card-no" id="detail-order-id"></span>
+    <span class="order-card-table" id="detail-table"></span>
+    <span class="order-card-time" id="detail-time"></span>
+  </div>
+
+  <div class="delivery-info" id="detail-delivery" hidden></div>
+
+  <ul class="confirm-list" id="detail-items"></ul>
+
+  <div class="cart-footer">
+    <span class="total">應收 <strong id="detail-total">$0</strong></span>
+  </div>
+
+  <h2>付款方式</h2>
+  <div class="chip-select" id="method-select"></div>
+
+  <div class="cart-footer">
+    <button type="button" class="ghost" id="cancel-checkout">取消</button>
+    <button type="button" id="confirm-payment" disabled>確認結帳</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/checkout.js') }}"></script>
+{% endblock %}

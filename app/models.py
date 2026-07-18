@@ -53,8 +53,9 @@ class Table(Base):
     __tablename__ = "tables"
 
     id = Column(Integer, primary_key=True)
-    name = Column(String, nullable=False)  # e.g. "桌 3" or "外帶"
+    name = Column(String, nullable=False)  # e.g. "桌 3"、"外帶"、"外送"
     is_takeout = Column(Boolean, default=False)
+    is_delivery = Column(Boolean, default=False)
 
 
 class Order(Base):
@@ -65,6 +66,11 @@ class Order(Base):
     status = Column(Enum(OrderStatus), nullable=False, default=OrderStatus.pending)
     created_by_id = Column(Integer, ForeignKey("users.id"))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # 電話外送訂單專用,內用/外帶時為空
+    customer_phone = Column(String, nullable=True)
+    delivery_address = Column(String, nullable=True)
+    scheduled_at = Column(DateTime(timezone=True), nullable=True)  # 期望送達時間
 
     table = relationship("Table")
     created_by = relationship("User")
@@ -77,7 +83,9 @@ class OrderItem(Base):
 
     id = Column(Integer, primary_key=True)
     order_id = Column(Integer, ForeignKey("orders.id"), nullable=False)
-    menu_item_id = Column(Integer, ForeignKey("menu_items.id"), nullable=False)
+    # 客製化餐點沒有對應的菜單品項,改用 custom_name 記名稱
+    menu_item_id = Column(Integer, ForeignKey("menu_items.id"), nullable=True)
+    custom_name = Column(String, nullable=True)
     quantity = Column(Integer, nullable=False, default=1)
     unit_price = Column(Numeric(10, 2), nullable=False)
     note = Column(String, nullable=True)
