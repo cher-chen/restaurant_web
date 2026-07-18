@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}點餐{% endblock %}
+{% block heading %}點餐{% endblock %}
+
+{% block content %}
+<section class="panel confirmation" id="confirmation" hidden>
+  <div class="confirmation-head">
+    <span class="confirmation-check" aria-hidden="true">✓</span>
+    <h2>訂單已送出</h2>
+    <p class="order-no">訂單編號 <strong id="confirm-order-id"></strong></p>
+    <p class="order-meta"><span id="confirm-table"></span> · <span id="confirm-time"></span></p>
+  </div>
+
+  <div class="delivery-info" id="confirm-delivery" hidden></div>
+
+  <ul class="confirm-list" id="confirm-items"></ul>
+
+  <div class="cart-footer">
+    <span class="total">合計 <strong id="confirm-total">$0</strong></span>
+    <button type="button" id="new-order">繼續點餐</button>
+  </div>
+</section>
+
+<div id="ordering">
+<section class="panel">
+  <h2>桌號</h2>
+  <div id="table-list" class="chip-select"></div>
+</section>
+
+<section class="panel" id="delivery-panel" hidden>
+  <h2>外送資訊</h2>
+  <div class="delivery-form">
+    <label for="customer-phone">訂購人電話 <span class="required">必填</span></label>
+    <input type="tel" id="customer-phone" inputmode="tel" maxlength="30"
+           placeholder="09xx-xxx-xxx" autocomplete="tel">
+
+    <label for="delivery-address">送達地址 <span class="required">必填</span></label>
+    <input type="text" id="delivery-address" maxlength="200"
+           placeholder="例:中山路 100 號 3 樓">
+
+    <label for="scheduled-at">期望送達時間</label>
+    <input type="datetime-local" id="scheduled-at">
+    <p class="muted-text">留空代表越快越好。</p>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>菜單</h2>
+  <div id="category-tabs" class="chip-select"></div>
+  <div id="menu-grid" class="menu-grid"></div>
+  <p id="menu-empty" class="empty" hidden>這個分類目前沒有上架的品項。</p>
+</section>
+
+<section class="panel">
+  <h2>客製化餐點</h2>
+  <p class="muted-text">菜單上沒有的品項,可自行輸入名稱與金額。</p>
+  <form id="custom-form" class="row">
+    <input type="text" id="custom-name" placeholder="餐點名稱" maxlength="100" value="客製餐點">
+    <input type="number" id="custom-price" placeholder="金額" min="0" step="1" required>
+    <button type="submit">加入訂單</button>
+  </form>
+</section>
+
+<section class="panel cart" id="cart-panel">
+  <h2>訂單內容</h2>
+  <ul id="cart-list" class="cart-list"></ul>
+  <p id="cart-empty" class="empty">還沒點任何東西,點上面的品項加入。</p>
+  <div class="cart-footer">
+    <span class="total">合計 <strong id="cart-total">$0</strong></span>
+    <button type="button" id="submit-order" disabled>送出訂單</button>
+  </div>
+</section>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/order.js') }}"></script>
+{% endblock %}

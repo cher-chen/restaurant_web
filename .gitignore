@@ -61,6 +61,7 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 *.db
+*.db.bak*
 
 # Flask stuff:
 instance/
@@ -147,6 +148,9 @@ activemq-data/
 
 # SageMath parsed files
 *.sage.py
+
+# Claude Code 本機設定(launch.json 有共用價值,仍納入版控)
+.claude/settings.local.json
 
 # Environments
 .env

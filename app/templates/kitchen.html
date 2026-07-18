@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}等待訂單{% endblock %}
+{% block heading %}等待訂單{% endblock %}
+
+{% block content %}
+<div class="kitchen-status">
+  <span id="conn-status" class="conn-dot" data-state="connecting">連線中…</span>
+  <span id="order-count" class="muted-text"></span>
+</div>
+
+<div id="order-board" class="order-board"></div>
+<p id="board-empty" class="empty" hidden>目前沒有待處理的訂單。</p>
+
+<div id="toast" class="toast" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/kitchen.js') }}"></script>
+{% endblock %}
