@@ -12,10 +12,12 @@ class UserRole(str, enum.Enum):
 
 
 class OrderStatus(str, enum.Enum):
+    """出餐狀態。付款與否是另一個獨立維度,由有沒有 Payment 紀錄決定,
+    不放進這裡 —— 否則先付款的訂單會從廚房看板上消失。"""
+
     pending = "pending"
     in_kitchen = "in_kitchen"
     completed = "completed"
-    paid = "paid"
 
 
 class User(Base):

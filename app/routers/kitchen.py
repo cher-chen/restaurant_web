@@ -14,16 +14,9 @@ from app.security import SESSION_USER_KEY, require_user
 router = APIRouter(prefix="/api/kitchen", tags=["kitchen"])
 login_required = Depends(require_user)
 
-# 廚房畫面上會看到的狀態:還沒做的和製作中的
+# 廚房畫面上會看到的狀態:還沒做的和製作中的。
+# 只看出餐狀態,與有沒有付款無關 —— 先付款的訂單一樣要做。
 ACTIVE_STATUSES = (OrderStatus.pending, OrderStatus.in_kitchen)
-
-# 廚房只能在出餐流程內改狀態。paid 一律要走結帳 API,
-# 否則會出現「已結帳卻沒有收款紀錄」的訂單,報表跟收銀就對不起來。
-KITCHEN_SETTABLE_STATUSES = (
-    OrderStatus.pending,
-    OrderStatus.in_kitchen,
-    OrderStatus.completed,
-)
 
 
 @router.get("/orders", response_model=list[OrderRead], dependencies=[login_required])
@@ -51,11 +44,8 @@ def update_order_status(
     order = db.get(Order, order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="訂單不存在")
-    if order.status == OrderStatus.paid:
-        raise HTTPException(status_code=409, detail="已結帳的訂單不能改狀態")
-    if payload.status not in KITCHEN_SETTABLE_STATUSES:
-        raise HTTPException(status_code=400, detail="結帳請走結帳頁,廚房不能直接標記已結帳")
 
+    # 已付款的訂單仍可推進出餐狀態 —— 先付款後取餐的單還是要做
     order.status = payload.status
     db.commit()
     db.refresh(order)

@@ -84,6 +84,7 @@ NAV_GROUPS = [
             {"label": "點餐", "path": "/order", "role": "staff", "ready": True},
             {"label": "廚房", "path": "/kitchen", "role": "staff", "ready": True},
             {"label": "結帳", "path": "/checkout", "role": "staff", "ready": True},
+            {"label": "訂單", "path": "/orders", "role": "staff", "ready": True},
         ],
     },
     {
@@ -186,6 +187,13 @@ def checkout_page(request: Request, user=Depends(get_optional_user)):
     if user is None:
         return login_redirect(request)
     return render(request, "checkout.html", user)
+
+
+@app.get("/orders")
+def orders_page(request: Request, user=Depends(get_optional_user)):
+    if user is None:
+        return login_redirect(request)
+    return render(request, "orders.html", user)
 
 
 @app.get("/admin/menu")

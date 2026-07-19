@@ -17,6 +17,19 @@ const METHODS = [
   { value: "card", label: "信用卡" },
 ];
 
+const STATUS_LABELS = {
+  pending: "新建立",
+  in_kitchen: "製作中",
+  completed: "已出餐",
+};
+
+function statusBadge(status) {
+  const badge = document.createElement("span");
+  badge.className = `status-badge status-${status}`;
+  badge.textContent = STATUS_LABELS[status] || status;
+  return badge;
+}
+
 let orders = [];
 let selectedOrder = null;
 let selectedMethod = null;
@@ -74,11 +87,14 @@ function renderPendingList() {
     count.className = "muted-text";
     count.textContent = `${order.items.reduce((n, i) => n + i.quantity, 0)} 項`;
 
+    const status = document.createElement("span");
+    status.append(statusBadge(order.status));
+
     const total = document.createElement("span");
     total.className = "checkout-row-total";
     total.textContent = money(order.total);
 
-    button.append(no, table, count, total);
+    button.append(no, table, count, status, total);
     button.addEventListener("click", () => selectOrder(order));
     return button;
   }));
@@ -180,6 +196,17 @@ cancelCheckout.addEventListener("click", clearSelection);
 
 confirmPayment.addEventListener("click", async () => {
   if (!selectedOrder || !selectedMethod) return;
+
+  // 先收款後取餐是允許的,但按錯單的代價是收錯錢,所以問一句
+  if (selectedOrder.status !== "completed") {
+    const label = STATUS_LABELS[selectedOrder.status] || selectedOrder.status;
+    const confirmed = confirm(
+      `訂單 #${selectedOrder.id} 目前是「${label}」,還沒出餐。\n` +
+      `確定要先收 ${money(selectedOrder.total)} 嗎?`
+    );
+    if (!confirmed) return;
+  }
+
   confirmPayment.disabled = true;
   try {
     const payment = await api(`/api/orders/${selectedOrder.id}/payment`, {
@@ -200,7 +227,8 @@ confirmPayment.addEventListener("click", async () => {
 
 async function loadOrders() {
   try {
-    orders = await api("/api/orders?status_filter=completed");
+    // 所有未付款的訂單,不論出餐到哪 —— 先收款後取餐也是常見情況
+    orders = await api("/api/orders?is_paid=false");
     // 選中的單若已被結掉,把明細收起來免得結到不存在的單
     if (selectedOrder && !orders.some((o) => o.id === selectedOrder.id)) {
       clearSelection();
