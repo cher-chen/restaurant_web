@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}訂單管理{% endblock %}
+{% block heading %}訂單管理{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="filter-row">
+    <span class="filter-label">出餐</span>
+    <div class="chip-select" id="status-filter"></div>
+  </div>
+  <div class="filter-row">
+    <span class="filter-label">付款</span>
+    <div class="chip-select" id="payment-filter"></div>
+  </div>
+  <p class="muted-text" id="result-count"></p>
+</section>
+
+<section class="panel" id="detail-panel" hidden>
+  <div class="detail-head">
+    <h2>訂單 <span id="detail-order-id"></span></h2>
+    <button type="button" class="link" id="close-detail">關閉</button>
+  </div>
+
+  <dl class="detail-meta">
+    <div><dt>狀態</dt><dd id="detail-status"></dd></div>
+    <div><dt>桌號</dt><dd id="detail-table"></dd></div>
+    <div><dt>建立時間</dt><dd id="detail-created"></dd></div>
+    <div><dt>建立店員</dt><dd id="detail-staff"></dd></div>
+    <div id="detail-payment-row" hidden><dt>付款</dt><dd id="detail-payment"></dd></div>
+  </dl>
+
+  <div class="delivery-info" id="detail-delivery" hidden></div>
+
+  <ul class="confirm-list" id="detail-items"></ul>
+
+  <div class="cart-footer">
+    <span class="total">合計 <strong id="detail-total">$0</strong></span>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table id="order-table">
+      <thead>
+        <tr><th>訂單</th><th>桌號</th><th>時間</th><th>出餐 / 付款</th><th>金額</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="list-empty" class="empty" hidden>沒有符合條件的訂單。</p>
+  <div class="cart-footer">
+    <button type="button" class="ghost" id="load-more" hidden>載入更多</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/orders.js') }}"></script>
+{% endblock %}

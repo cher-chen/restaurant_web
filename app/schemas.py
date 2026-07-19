@@ -161,7 +161,11 @@ class OrderRead(BaseModel):
     customer_phone: str | None = None
     delivery_address: str | None = None
     scheduled_at: datetime | None = None
-    status: OrderStatus
+    status: OrderStatus          # 出餐狀態
+    is_paid: bool = False        # 付款狀態(獨立於出餐狀態)
     created_at: datetime | None
+    created_by_name: str | None = None
+    payment_method: PaymentMethod | None = None
+    paid_at: datetime | None = None
     items: list[OrderItemRead]
     total: Decimal

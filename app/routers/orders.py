@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -74,7 +74,11 @@ def serialize_order(order: Order) -> OrderRead:
         delivery_address=order.delivery_address,
         scheduled_at=as_utc(order.scheduled_at),
         status=order.status,
+        is_paid=order.payment is not None,
         created_at=as_utc(order.created_at),
+        created_by_name=order.created_by.name if order.created_by else None,
+        payment_method=order.payment.method if order.payment else None,
+        paid_at=as_utc(order.payment.paid_at) if order.payment else None,
         items=items,
         total=sum((i.unit_price * i.quantity for i in items), Decimal(0)),
     )
@@ -86,20 +90,45 @@ def list_tables(db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[OrderRead])
-def list_orders(status_filter: OrderStatus | None = None, db: Session = Depends(get_db)):
+def list_orders(
+    status_filter: OrderStatus | None = None,
+    is_paid: bool | None = Query(default=None, description="依付款狀態篩選"),
+    limit: int | None = Query(default=None, ge=1, le=200, description="不指定就回傳全部"),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
     query = db.query(Order).options(
         joinedload(Order.items).joinedload(OrderItem.menu_item),
         joinedload(Order.table),
+        joinedload(Order.created_by),
+        joinedload(Order.payment),
     )
     if status_filter is not None:
         query = query.filter(Order.status == status_filter)
-    orders = query.order_by(Order.id.desc()).all()
-    return [serialize_order(o) for o in orders]
+    if is_paid is not None:
+        has_payment = Order.payment.has()
+        query = query.filter(has_payment if is_paid else ~has_payment)
+
+    query = query.order_by(Order.id.desc())
+    if limit is not None:
+        query = query.offset(offset).limit(limit)
+
+    return [serialize_order(o) for o in query.all()]
 
 
 @router.get("/{order_id}", response_model=OrderRead)
 def get_order(order_id: int, db: Session = Depends(get_db)):
-    order = db.get(Order, order_id)
+    order = (
+        db.query(Order)
+        .options(
+            joinedload(Order.items).joinedload(OrderItem.menu_item),
+            joinedload(Order.table),
+            joinedload(Order.created_by),
+            joinedload(Order.payment),
+        )
+        .filter(Order.id == order_id)
+        .first()
+    )
     if order is None:
         raise HTTPException(status_code=404, detail="訂單不存在")
     return serialize_order(order)
@@ -107,24 +136,29 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 
 @router.post("/{order_id}/payment", response_model=PaymentRead, status_code=status.HTTP_201_CREATED)
 def pay_order(order_id: int, payload: PaymentCreate, db: Session = Depends(get_db)):
-    """結帳:記錄付款並把訂單標記為已結帳。金額由後端依明細計算,不接受前端傳入。"""
+    """結帳:建立付款紀錄。金額由後端依明細計算,不接受前端傳入。
+
+    付款與出餐是獨立的兩件事,任何出餐狀態都可以結帳 ——
+    店裡有時先收款後取餐,有時取餐時才收,外送則是送達才收。
+    因此這裡不改動 order.status,廚房該做的菜照樣留在看板上。
+    """
     order = (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.menu_item), joinedload(Order.table))
+        .options(
+            joinedload(Order.items).joinedload(OrderItem.menu_item),
+            joinedload(Order.table),
+            joinedload(Order.payment),
+        )
         .filter(Order.id == order_id)
         .first()
     )
     if order is None:
         raise HTTPException(status_code=404, detail="訂單不存在")
-    if order.status == OrderStatus.paid:
+    if order.payment is not None:
         raise HTTPException(status_code=409, detail="此訂單已經結帳")
-    if order.status != OrderStatus.completed:
-        # 沒出餐就結帳的話,訂單會從廚房看板上消失,菜就永遠不會做
-        raise HTTPException(status_code=409, detail="訂單尚未出餐完成,不能結帳")
 
     amount = serialize_order(order).total
     payment = Payment(order_id=order.id, amount=amount, method=payload.method)
-    order.status = OrderStatus.paid
     db.add(payment)
     db.commit()
     db.refresh(payment)
